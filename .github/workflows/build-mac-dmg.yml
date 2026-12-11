@@ -129,7 +129,7 @@ jobs:
             guard NSWorkspace.shared.setIcon(image, forFile: file, options: []) else { fatalError("Cannot set icon on " + file) }
           }
           SWIFT
-          swift build/branding/icon.swift build/branding/logo.png build/disk/Motion-Flint-Installer.pkg build/disk
+          swift build/branding/icon.swift build/branding/logo.png build/disk/Motion-Flint-Installer.pkg build/disk; mkdir -p build/logo.iconset; for size in 16 32 128 256 512; do sips -z "$size" "$size" build/branding/logo.png --out "build/logo.iconset/icon_${size}x${size}.png" >/dev/null; done; iconutil -c icns build/logo.iconset -o build/disk/.VolumeIcon.icns; xcrun SetFile -a C build/disk
           hdiutil create -volname "Motion Flint" -srcfolder build/disk -ov -format UDZO build/Motion-Flint-macOS-2.4.0.dmg
           swift build/branding/icon.swift build/branding/logo.png build/Motion-Flint-macOS-2.4.0.dmg
           hdiutil verify build/Motion-Flint-macOS-2.4.0.dmg

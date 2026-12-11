@@ -100,3 +100,38 @@ jobs:
           path: |
             build/*.dmg
             build/*.sha256
+
+      - name: Brand installer and disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/branding
+          curl -fLsS --retry 3 -o build/branding/logo.png https://raw.githubusercontent.com/Goutam361/motion-flint/main/motion-flint-logo.png
+          mv build/disk/Motion-Flint-Installer.pkg build/branding/component.pkg
+          cat > build/branding/distribution.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <installer-gui-script minSpecVersion="1">
+            <title>Motion Flint</title>
+            <background file="logo.png" alignment="topleft" scaling="none"/>
+            <background-darkAqua file="logo.png" alignment="topleft" scaling="none"/>
+            <options customize="never" require-scripts="false"/>
+            <choices-outline><line choice="default"/></choices-outline>
+            <choice id="default" visible="false"><pkg-ref id="com.motionflint.premiere.installer"/></choice>
+            <pkg-ref id="com.motionflint.premiere.installer" version="2.4.0">component.pkg</pkg-ref>
+          </installer-gui-script>
+          XML
+          productbuild --distribution build/branding/distribution.xml --resources build/branding --package-path build/branding build/disk/Motion-Flint-Installer.pkg
+          cat > build/branding/icon.swift <<'SWIFT'
+          import AppKit
+          let image = NSImage(contentsOfFile: CommandLine.arguments[1])!
+          for file in CommandLine.arguments.dropFirst(2) {
+            guard NSWorkspace.shared.setIcon(image, forFile: file, options: []) else { fatalError("Cannot set icon on " + file) }
+          }
+          SWIFT
+          swift build/branding/icon.swift build/branding/logo.png build/disk/Motion-Flint-Installer.pkg build/disk
+          hdiutil create -volname "Motion Flint" -srcfolder build/disk -ov -format UDZO build/Motion-Flint-macOS-2.4.0.dmg
+          swift build/branding/icon.swift build/branding/logo.png build/Motion-Flint-macOS-2.4.0.dmg
+          hdiutil verify build/Motion-Flint-macOS-2.4.0.dmg
+          shasum -a 256 build/Motion-Flint-macOS-2.4.0.dmg > build/Motion-Flint-macOS-2.4.0.dmg.sha256
+          gh release upload v2.4.0 --repo Goutam361/motion-flint build/Motion-Flint-macOS-2.4.0.dmg build/Motion-Flint-macOS-2.4.0.dmg.sha256 --clobber

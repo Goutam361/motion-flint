@@ -76,7 +76,7 @@ jobs:
           "$bin/ffmpeg" -hide_banner -encoders 2>&1 | grep libvpx
           "$bin/ffmpeg" -hide_banner -encoders 2>&1 | grep libopus
           "$bin/ffmpeg" -v error -f lavfi -i testsrc2=size=160x90:duration=1 -c:v libx264 -pix_fmt yuv420p -y build/test.mp4
-          cat > build/disk/Read Me.txt <<'README'
+          cat > "build/disk/Read Me.txt" <<'README'
           Motion Flint 2.4.0 for Premiere Pro
 
           Open Motion-Flint-Installer.pkg and follow the installer.

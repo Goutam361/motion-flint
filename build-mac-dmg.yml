@@ -1,0 +1,102 @@
+name: Build macOS installer
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Build standalone package and DMG
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/scripts/payload build/disk build/tools
+          gh release download v2.4.0 --repo Goutam361/motion-flint --pattern 'Motion-Flint-macOS-2.4.0.zip' --dir build
+          unzip -q build/Motion-Flint-macOS-2.4.0.zip -d build/source
+          cp -R build/source/Motion-Flint-macOS/extension/. build/scripts/payload/
+          mkdir -p build/scripts/payload/bin
+          curl -fLsS --retry 3 -o build/scripts/payload/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp_macos
+          for pair in arm64:aarch64 x64:x86_64; do
+            arch="${pair%%:*}"; denoarch="${pair##*:}"
+            mkdir -p "build/scripts/payload/bin/$arch"
+            curl -fLsS --retry 3 -o "build/scripts/payload/bin/$arch/ffmpeg" "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-$arch"
+            curl -fLsS --retry 3 -o "build/scripts/payload/bin/$arch/ffmpeg.LICENSE" "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/darwin-$arch.LICENSE"
+            curl -fLsS --retry 3 -o "build/scripts/payload/bin/$arch/ffmpeg.README" "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/darwin-$arch.README"
+            curl -fLsS --retry 3 -o "build/tools/deno-$arch.zip" "https://github.com/denoland/deno/releases/download/v2.9.9/deno-$denoarch-apple-darwin.zip"
+            unzip -q "build/tools/deno-$arch.zip" -d "build/scripts/payload/bin/$arch"
+            chmod +x "build/scripts/payload/bin/$arch/ffmpeg" "build/scripts/payload/bin/$arch/deno"
+            codesign --force --sign - "build/scripts/payload/bin/$arch/ffmpeg"
+          done
+          chmod +x build/scripts/payload/bin/yt-dlp
+          curl -fLsS --retry 3 -o build/scripts/payload/bin/DENO-LICENSE https://raw.githubusercontent.com/denoland/deno/v2.9.9/LICENSE.md
+          curl -fLsS --retry 3 -o build/scripts/payload/bin/YTDLP-LICENSE https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.06/LICENSE
+          cat > build/scripts/postinstall <<'SCRIPT'
+          #!/bin/bash
+          set -euo pipefail
+          user="$(stat -f '%Su' /dev/console)"
+          if [[ "$user" == root || "$user" == loginwindow ]]; then echo "Log in to your Mac before installing Motion Flint."; exit 1; fi
+          userhome="$(dscl . -read "/Users/$user" NFSHomeDirectory | sed 's/^NFSHomeDirectory: //')"
+          [[ -d "$userhome" && "$userhome" == /* ]] || exit 1
+          parent="$userhome/Library/Application Support/Adobe/CEP/extensions"
+          target="$parent/com.moneylancer.videodownloader"
+          mkdir -p "$parent"
+          stage="$(mktemp -d "$parent/.motion-flint-stage.XXXXXX")"
+          backup=""
+          cleanup() {
+            code=$?
+            if [[ -d "$stage" && "$stage" == "$parent"/.motion-flint-stage.* ]]; then rm -rf -- "$stage"; fi
+            if [[ "$code" != 0 && -n "$backup" && -d "$backup" && ! -e "$target" ]]; then mv "$backup" "$target"; fi
+          }
+          trap cleanup EXIT
+          cp -R "$(dirname "$0")/payload/." "$stage/"
+          arch="$(uname -m)"; [[ "$arch" == arm64 ]] || arch=x64
+          cp "$stage/bin/$arch/ffmpeg" "$stage/bin/ffmpeg"
+          cp "$stage/bin/$arch/deno" "$stage/bin/deno"
+          chmod +x "$stage/bin/ffmpeg" "$stage/bin/deno" "$stage/bin/yt-dlp"
+          if [[ -f "$target/bin/cookies.txt" ]]; then cp "$target/bin/cookies.txt" "$stage/bin/cookies.txt"; fi
+          chown -R "$user:$(id -gn "$user")" "$stage"
+          for version in {9..20}; do sudo -u "$user" defaults write "com.adobe.CSXS.$version" PlayerDebugMode -string 1; done
+          if [[ -d "$target" ]]; then
+            backup="$(mktemp -d "$parent/.motion-flint-backup.XXXXXX")"; rmdir "$backup"; mv "$target" "$backup"
+          fi
+          mv "$stage" "$target"
+          SCRIPT
+          chmod +x build/scripts/postinstall
+          pkgbuild --nopayload --scripts build/scripts --identifier com.motionflint.premiere.installer --version 2.4.0 build/disk/Motion-Flint-Installer.pkg
+          # Verify installed native tools on the macOS build host.
+          sudo installer -pkg build/disk/Motion-Flint-Installer.pkg -target /
+          user="$(stat -f '%Su' /dev/console)"
+          userhome="$(dscl . -read "/Users/$user" NFSHomeDirectory | sed 's/^NFSHomeDirectory: //')"
+          bin="$userhome/Library/Application Support/Adobe/CEP/extensions/com.moneylancer.videodownloader/bin"
+          "$bin/yt-dlp" --version
+          "$bin/deno" --version
+          "$bin/ffmpeg" -hide_banner -encoders 2>&1 | grep libvpx
+          "$bin/ffmpeg" -hide_banner -encoders 2>&1 | grep libopus
+          "$bin/ffmpeg" -v error -f lavfi -i testsrc2=size=160x90:duration=1 -c:v libx264 -pix_fmt yuv420p -y build/test.mp4
+          cat > build/disk/Read Me.txt <<'README'
+          Motion Flint 2.4.0 for Premiere Pro
+
+          Open Motion-Flint-Installer.pkg and follow the installer.
+          Restart Premiere Pro. Open Window > Extensions > Motion Flint.
+          yt-dlp, FFmpeg and Deno are bundled. Homebrew is not required.
+          Installs for the currently logged-in Mac user and keeps a backup when updating.
+          Supports native Apple Silicon and Intel tools. Actual Premiere playback has not
+          been tested on this build host. Package is unsigned and not notarized.
+          This personal CEP panel enables Adobe PlayerDebugMode for the logged-in user.
+          Media tools and their licenses are included in the extension bin folder.
+          FFmpeg source/build information: https://github.com/eugeneware/ffmpeg-static/tree/b6.1.1
+          README
+          hdiutil create -volname "Motion Flint" -srcfolder build/disk -ov -format UDZO build/Motion-Flint-macOS-2.4.0.dmg
+          hdiutil verify build/Motion-Flint-macOS-2.4.0.dmg
+          shasum -a 256 build/Motion-Flint-macOS-2.4.0.dmg > build/Motion-Flint-macOS-2.4.0.dmg.sha256
+          gh release upload v2.4.0 --repo Goutam361/motion-flint build/Motion-Flint-macOS-2.4.0.dmg build/Motion-Flint-macOS-2.4.0.dmg.sha256 --clobber
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macOS-installer
+          path: |
+            build/*.dmg
+            build/*.sha256

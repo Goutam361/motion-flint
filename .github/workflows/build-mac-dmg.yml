@@ -14,8 +14,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/scripts/payload build/disk build/tools
-          gh release download v2.4.0 --repo Goutam361/motion-flint --pattern 'Motion-Flint-macOS-2.4.0.zip' --dir build
-          unzip -q build/Motion-Flint-macOS-2.4.0.zip -d build/source
+          gh release download v2.4.1 --repo Goutam361/motion-flint --pattern 'Motion-Flint-Source-2.4.1.zip' --dir build
+          unzip -q build/Motion-Flint-Source-2.4.1.zip -d build/source
           cp -R build/source/Motion-Flint-macOS/extension/. build/scripts/payload/
           mkdir -p build/scripts/payload/bin
           curl -fLsS --retry 3 -o build/scripts/payload/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp_macos
@@ -65,7 +65,7 @@ jobs:
           mv "$stage" "$target"
           SCRIPT
           chmod +x build/scripts/postinstall
-          pkgbuild --nopayload --scripts build/scripts --identifier com.motionflint.premiere.installer --version 2.4.0 build/disk/Motion-Flint-Installer.pkg
+          pkgbuild --nopayload --scripts build/scripts --identifier com.motionflint.premiere.installer --version 2.4.1 build/disk/Motion-Flint-Installer.pkg
           # Verify installed native tools on the macOS build host.
           sudo installer -pkg build/disk/Motion-Flint-Installer.pkg -target /
           user="$(stat -f '%Su' /dev/console)"
@@ -77,7 +77,7 @@ jobs:
           "$bin/ffmpeg" -hide_banner -encoders 2>&1 | grep libopus
           "$bin/ffmpeg" -v error -f lavfi -i testsrc2=size=160x90:duration=1 -c:v libx264 -pix_fmt yuv420p -y build/test.mp4
           cat > "build/disk/Read Me.txt" <<'README'
-          Motion Flint 2.4.0 for Premiere Pro
+          Motion Flint 2.4.1 for Premiere Pro
 
           Open Motion-Flint-Installer.pkg and follow the installer.
           Restart Premiere Pro. Open Window > Extensions > Motion Flint.
@@ -89,10 +89,10 @@ jobs:
           Media tools and their licenses are included in the extension bin folder.
           FFmpeg source/build information: https://github.com/eugeneware/ffmpeg-static/tree/b6.1.1
           README
-          hdiutil create -volname "Motion Flint" -srcfolder build/disk -ov -format UDZO build/Motion-Flint-macOS-2.4.0.dmg
-          hdiutil verify build/Motion-Flint-macOS-2.4.0.dmg
-          shasum -a 256 build/Motion-Flint-macOS-2.4.0.dmg > build/Motion-Flint-macOS-2.4.0.dmg.sha256
-          gh release upload v2.4.0 --repo Goutam361/motion-flint build/Motion-Flint-macOS-2.4.0.dmg build/Motion-Flint-macOS-2.4.0.dmg.sha256 --clobber
+          hdiutil create -volname "Motion Flint" -srcfolder build/disk -ov -format UDZO build/Motion-Flint-macOS-2.4.1.dmg
+          hdiutil verify build/Motion-Flint-macOS-2.4.1.dmg
+          shasum -a 256 build/Motion-Flint-macOS-2.4.1.dmg > build/Motion-Flint-macOS-2.4.1.dmg.sha256
+          gh release upload v2.4.1 --repo Goutam361/motion-flint build/Motion-Flint-macOS-2.4.1.dmg build/Motion-Flint-macOS-2.4.1.dmg.sha256 --clobber
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -118,7 +118,7 @@ jobs:
             <options customize="never" require-scripts="false"/>
             <choices-outline><line choice="default"/></choices-outline>
             <choice id="default" visible="false"><pkg-ref id="com.motionflint.premiere.installer"/></choice>
-            <pkg-ref id="com.motionflint.premiere.installer" version="2.4.0">component.pkg</pkg-ref>
+            <pkg-ref id="com.motionflint.premiere.installer" version="2.4.1">component.pkg</pkg-ref>
           </installer-gui-script>
           XML
           productbuild --distribution build/branding/distribution.xml --resources build/branding --package-path build/branding build/disk/Motion-Flint-Installer.pkg
@@ -130,8 +130,8 @@ jobs:
           }
           SWIFT
           swift build/branding/icon.swift build/branding/logo.png build/disk/Motion-Flint-Installer.pkg build/disk; mkdir -p build/logo.iconset; for size in 16 32 128 256 512; do sips -z "$size" "$size" build/branding/logo.png --out "build/logo.iconset/icon_${size}x${size}.png" >/dev/null; done; iconutil -c icns build/logo.iconset -o build/disk/.VolumeIcon.icns; xcrun SetFile -a C build/disk
-          hdiutil create -volname "Motion Flint" -srcfolder build/disk -ov -format UDZO build/Motion-Flint-macOS-2.4.0.dmg
-          swift build/branding/icon.swift build/branding/logo.png build/Motion-Flint-macOS-2.4.0.dmg
-          hdiutil verify build/Motion-Flint-macOS-2.4.0.dmg
-          shasum -a 256 build/Motion-Flint-macOS-2.4.0.dmg > build/Motion-Flint-macOS-2.4.0.dmg.sha256
-          gh release upload v2.4.0 --repo Goutam361/motion-flint build/Motion-Flint-macOS-2.4.0.dmg build/Motion-Flint-macOS-2.4.0.dmg.sha256 --clobber
+          hdiutil create -volname "Motion Flint" -srcfolder build/disk -ov -format UDZO build/Motion-Flint-macOS-2.4.1.dmg
+          swift build/branding/icon.swift build/branding/logo.png build/Motion-Flint-macOS-2.4.1.dmg
+          hdiutil verify build/Motion-Flint-macOS-2.4.1.dmg
+          shasum -a 256 build/Motion-Flint-macOS-2.4.1.dmg > build/Motion-Flint-macOS-2.4.1.dmg.sha256
+          gh release upload v2.4.1 --repo Goutam361/motion-flint build/Motion-Flint-macOS-2.4.1.dmg build/Motion-Flint-macOS-2.4.1.dmg.sha256 --clobber

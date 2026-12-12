@@ -133,3 +133,9 @@ pre { max-height: 115px; overflow: auto; white-space: pre-wrap; overflow-wrap: a
 
 .brand-mark { background: transparent; color: var(--ink); border-radius: 0; width: 34px; height: 32px; } .brand-mark svg { width: 34px; height: 29px; } :root[data-theme="dark"] .brand-mark { color: #d4ff3f; }
 .updates { display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin-top:12px; font-size:11px; color:var(--muted); } .updates button { border:1px solid var(--line); border-radius:5px; padding:4px 7px; background:var(--field); color:var(--text); font:inherit; } #downloadUpdate { color:var(--accent); }
+
+.submit, :root[data-theme="dark"] .submit { background: #c9da63; color: #25300f; border-color: #b4c44d; box-shadow: 0 2px 7px #66741c16; padding: 8px 92px 8px 16px; justify-content: flex-start; }
+.submit:hover:not(:disabled), :root[data-theme="dark"] .submit:hover:not(:disabled) { background: #d5e679; border-color: #9fae3b; }
+.cta-title .brand-arrow, :root[data-theme="dark"] .submit .brand-arrow { position: absolute; right: 12px; fill: #354017; }
+.submit kbd, :root[data-theme="dark"] .submit kbd { right: 46px; color: #435123; border-color: #7d8f3d; }
+@media(max-width:310px) { .submit, :root[data-theme="dark"] .submit { padding: 8px 43px 8px 12px; } }

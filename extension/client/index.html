@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Motion Flint</title>
+  <link rel="stylesheet" href="panel.css">
+  <script src="appearance.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13.5 4-4m-5 6-1.4 1.4a3.5 3.5 0 0 1-5-5L7 7.5a3.5 3.5 0 0 1 5 0m0 9a3.5 3.5 0 0 0 5 0l4.4-4.4a3.5 3.5 0 0 0-5-5L15 8.5" transform="rotate(-6 12 12)"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 4v16m12-16v16M2 9h4m-4 6h4m12-6h4m-4 6h4"/><path d="m10 8.7 5 3.3-5 3.3z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 15v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="13" width="4" height="8" rx="2"/><rect x="17" y="13" width="4" height="8" rx="2"/></symbol>
+    <symbol id="i-trim" viewBox="0 0 24 24"><circle cx="5.5" cy="6" r="3.3"/><circle cx="5.5" cy="18" r="3.3"/><path d="m8 8 13 12M8 16 20.5 3.5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7.5A1.5 1.5 0 0 1 21 8.5V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 2v12m-5-5 5 5 5-5M3 16v4h18v-4"/></symbol>
+  </svg>
+  <main class="panel">
+  <header class="panel-head">
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 150 112"><path fill="currentColor" d="M4 107 57 27 82 19 82 52 113 23 144 8 133 94 106 101 110 66 68 101 62 66 29 104Z"/></svg></div>
+    <div class="brand"><div class="title-line"><h1>Motion Flint</h1></div><p>Download directly to Premiere Pro</p></div>
+    <div id="appearance">
+      <button type="button" id="themeButton" class="more" aria-label="Theme settings" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu" title="Theme settings">•••</button>
+      <div id="themeMenu" role="menu" aria-label="Theme" hidden>
+        <div class="menu-heading">Theme</div>
+        <button type="button" role="menuitemradio" data-choice="light" aria-checked="true">Light</button>
+        <button type="button" role="menuitemradio" data-choice="dark" aria-checked="false">Dark</button>
+        <button type="button" role="menuitemradio" data-choice="premiere" aria-checked="false">Match Premiere</button>
+      </div>
+    </div>
+  </header>
+  <form id="downloadForm" novalidate>
+    <fieldset id="controls">
+      <label for="videoUrl">Video link</label>
+      <div class="link-row">
+        <div class="input-wrap"><svg class="glyph" aria-hidden="true"><use href="#i-link"/></svg><input type="url" id="videoUrl" placeholder="Paste a video URL" autocomplete="off" autofocus></div>
+        <button type="button" id="detectBtn">Detect</button>
+      </div>
+      <section id="preview" hidden aria-label="Source preview">
+        <div id="sourceTitle"></div>
+        <div class="monitor">
+          <video id="player" preload="none" playsinline aria-label="Video preview"></video>
+          <img id="still" alt="" hidden>
+          <span id="previewHint" role="status"></span>
+        </div>
+        <div class="transport">
+          <button type="button" id="play" aria-label="Play preview">▶</button>
+          <input type="range" id="seek" min="0" step="0.1" value="0" aria-label="Preview position">
+          <span><output id="position">0:00</output> / <output id="total" aria-label="Source duration">—</output></span>
+        </div>
+      </section>
+      <fieldset class="output">
+        <legend>Download format</legend>
+        <div class="choices">
+          <label><input type="radio" name="mode" value="both" checked><span><svg class="glyph" aria-hidden="true"><use href="#i-film"/></svg>Video + audio</span></label>
+          <label><input type="radio" name="mode" value="video"><span><svg class="glyph" aria-hidden="true"><use href="#i-video"/></svg>Video only</span></label>
+          <label><input type="radio" name="mode" value="audio"><span><svg class="glyph" aria-hidden="true"><use href="#i-audio"/></svg>Audio only</span></label>
+        </div>
+      </fieldset>
+      <label class="toggle">
+        <svg class="glyph" aria-hidden="true"><use href="#i-trim"/></svg>
+        <span class="trim-copy"><strong id="trimLabel">Trim to clip</strong><small id="trimHelp">Import only the part you need</small></span>
+        <input type="checkbox" id="trim" role="switch" aria-labelledby="trimLabel" aria-describedby="trimHelp"><span class="switch" aria-hidden="true"></span>
+      </label>
+      <section id="clip" hidden aria-label="Clip selection">
+        <div class="ruler" id="ruler">
+          <div class="rail"></div><div class="selection" id="selection"></div>
+          <input type="range" id="startSlider" aria-label="Clip start" min="0" max="60" step="0.1" value="0">
+          <input type="range" id="endSlider" aria-label="Clip end" min="0" max="60" step="0.1" value="15">
+        </div>
+        <div class="times">
+          <label for="start">Start (s)<input id="start" type="number" min="0" step="0.1" value="0"></label>
+          <label for="end">End (s)<input id="end" type="number" min="0.1" step="0.1" value="15"></label>
+          <output id="length" aria-live="polite"></output>
+        </div>
+        <div class="marks"><button type="button" id="markStart">Set start here</button><button type="button" id="markEnd">Set end here</button></div>
+      </section>
+      <div class="bin-field">
+        <label for="binName">Premiere project bin</label>
+        <div class="input-wrap"><svg class="glyph" aria-hidden="true"><use href="#i-folder"/></svg><input type="text" id="binName" value="Downloaded Assets" autocomplete="off"></div>
+      </div>
+      <button class="submit" id="downloadBtn" type="submit" disabled><span class="cta-title"><svg class="brand-arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 3 37 20 4 37V25L18 20 4 15Z"/></svg>Download &amp; import</span><kbd aria-hidden="true">Enter ↵</kbd></button>
+    </fieldset>
+  </form>
+  <section class="updates" aria-label="Extension updates">
+    <button type="button" id="checkUpdates">Check for updates</button>
+    <span id="updateStatus" role="status" aria-live="polite"></span>
+    <button type="button" id="downloadUpdate" hidden>Download update</button>
+  </section>
+  <div id="status" role="status" aria-live="polite"></div>
+  <details id="details" hidden><summary>Details</summary><pre id="log"></pre></details>
+  </main>
+  <script src="CSInterface.js"></script><script src="player.js"></script><script src="panel.js"></script><script src="updates.js"></script>
+</body>
+</html>
